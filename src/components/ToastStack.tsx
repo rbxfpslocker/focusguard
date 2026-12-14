@@ -114,21 +114,21 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
           return (
             <div
               key={toast.id}
-              className={`flex items-start gap-3 rounded-xl border p-3.5 shadow-lg backdrop-blur-sm ${
+              className={`flex items-start gap-3 rounded-xl border p-3.5 shadow-xl backdrop-blur-md ${
                 isTabOut
-                  ? 'border-amber-300 bg-amber-50/95 text-amber-950'
+                  ? 'border-amber-500/50 bg-amber-950/95 text-amber-100'
                   : isFs
-                  ? 'border-rose-300 bg-rose-50/95 text-rose-950'
-                  : 'border-slate-300 bg-slate-900/95 text-white'
+                  ? 'border-rose-500/50 bg-rose-950/95 text-rose-100'
+                  : 'border-slate-700 bg-slate-900/95 text-slate-100'
               }`}
             >
               <span
                 className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                   isTabOut
-                    ? 'bg-amber-200/80 text-amber-800'
+                    ? 'bg-amber-500/20 text-amber-300'
                     : isFs
-                    ? 'bg-rose-200/80 text-rose-800'
-                    : 'bg-slate-700 text-slate-200'
+                    ? 'bg-rose-500/20 text-rose-300'
+                    : 'bg-slate-800 text-slate-300'
                 }`}
                 aria-hidden="true"
               >
@@ -145,7 +145,7 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
                 <p className="text-sm font-semibold leading-snug">{toast.message}</p>
                 <p
                   className={`mt-0.5 text-xs ${
-                    isTabOut ? 'text-amber-700' : isFs ? 'text-rose-700' : 'text-slate-300'
+                    isTabOut ? 'text-amber-300/80' : isFs ? 'text-rose-300/80' : 'text-slate-400'
                   }`}
                 >
                   {formatClockTime(toast.timestamp)}
@@ -156,12 +156,12 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
                 type="button"
                 onClick={() => onDismiss(toast.id)}
                 aria-label={`Dismiss alert for ${toast.studentName}`}
-                className={`rounded-lg p-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                className={`rounded-lg p-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
                   isTabOut
-                    ? 'text-amber-700 hover:bg-amber-200/70'
+                    ? 'text-amber-300 hover:bg-amber-500/20'
                     : isFs
-                    ? 'text-rose-700 hover:bg-rose-200/70'
-                    : 'text-slate-300 hover:bg-slate-800'
+                    ? 'text-rose-300 hover:bg-rose-500/20'
+                    : 'text-slate-400 hover:bg-slate-800'
                 }`}
               >
                 <X className="h-4 w-4" />

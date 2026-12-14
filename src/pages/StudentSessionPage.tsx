@@ -153,10 +153,10 @@ export function StudentSessionPage() {
   // Loading state
   if (bootstrapping) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-4">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-950 p-4 text-slate-100">
         <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
-          <p className="mt-4 text-sm font-semibold text-slate-600">Connecting to session {code}...</p>
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-500/30 border-t-indigo-400" />
+          <p className="mt-4 text-sm font-semibold text-slate-300">Connecting to session {code}...</p>
         </div>
       </div>
     );
@@ -165,16 +165,16 @@ export function StudentSessionPage() {
   // Invalid session code
   if (loadError || !session) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" aria-hidden="true" />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">Session Not Found</h1>
-          <p className="mt-2 text-sm text-slate-600">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-950 p-4 text-slate-100">
+        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center shadow-xl">
+          <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
+          <h1 className="mt-4 text-xl font-bold text-white">Session Not Found</h1>
+          <p className="mt-2 text-sm text-slate-400">
             {loadError || `We couldn't find a session with code ${code}.`}
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Return to Join Page
@@ -216,26 +216,26 @@ export function StudentSessionPage() {
   // Direct-link student name gate (visited /session/CODE without entering name yet)
   if (!identity) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-slate-50 to-indigo-50/40 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+      <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-slate-950 to-indigo-950/40 p-4 text-slate-100">
+        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-xl">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
               <UserCheck className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
-              <span className="font-mono text-xs font-bold uppercase tracking-widest text-indigo-700">
+              <span className="font-mono text-xs font-bold uppercase tracking-widest text-indigo-300">
                 Session {session.code}
               </span>
-              <h1 className="text-lg font-extrabold text-slate-900">{session.title || 'Join Classroom Session'}</h1>
+              <h1 className="text-lg font-extrabold text-white">{session.title || 'Join Classroom Session'}</h1>
             </div>
           </div>
 
           <form onSubmit={handleDirectJoin} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="direct-student-name" className="block text-sm font-semibold text-slate-800">
+              <label htmlFor="direct-student-name" className="block text-sm font-semibold text-slate-200">
                 Your Name
               </label>
-              <p id="direct-name-hint" className="mt-0.5 text-xs text-slate-500">
+              <p id="direct-name-hint" className="mt-0.5 text-xs text-slate-400">
                 Enter your full name to appear on your teacher&apos;s live roster.
               </p>
               <input
@@ -248,12 +248,12 @@ export function StudentSessionPage() {
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 aria-describedby="direct-name-hint"
-                className="fg-input mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="fg-input mt-1.5 block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-base text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
             </div>
 
             {joinError ? (
-              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
+              <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-950/60 px-3.5 py-2.5 text-xs font-semibold text-rose-200">
                 {joinError}
               </div>
             ) : null}
@@ -261,7 +261,7 @@ export function StudentSessionPage() {
             <button
               type="submit"
               disabled={joining}
-              className="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+              className="w-full rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 disabled:opacity-60"
             >
               {joining ? 'Joining...' : 'Enter Session'}
             </button>
@@ -274,42 +274,42 @@ export function StudentSessionPage() {
   // Waiting Room (Teacher hasn't clicked Start Timer yet)
   if (session.status === 'waiting') {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-indigo-50/50 p-4">
-        <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-950 to-indigo-950/40 p-4 text-slate-100">
+        <div className="w-full max-w-lg rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-500/30">
             <Clock className="h-7 w-7 animate-pulse" aria-hidden="true" />
           </div>
 
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/30">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
             Joined as {identity.name}
           </span>
 
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white">
             Waiting for teacher to start...
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-slate-400">
             Stay on this page. As soon as your teacher starts the timer, your activity will open automatically.
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-left text-xs">
+          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-left text-xs">
             <div>
-              <span className="font-semibold text-slate-500">Session Code</span>
-              <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">{session.code}</p>
+              <span className="font-semibold text-slate-400">Session Code</span>
+              <p className="mt-0.5 font-mono text-sm font-bold text-white">{session.code}</p>
             </div>
             <div>
-              <span className="font-semibold text-slate-500">Duration</span>
-              <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">{session.durationMinutes} min</p>
+              <span className="font-semibold text-slate-400">Duration</span>
+              <p className="mt-0.5 font-mono text-sm font-bold text-white">{session.durationMinutes} min</p>
             </div>
             <div className="col-span-2">
-              <span className="font-semibold text-slate-500">Activity</span>
-              <p className="mt-0.5 truncate font-semibold text-slate-800">{session.title || session.targetUrl}</p>
+              <span className="font-semibold text-slate-400">Activity</span>
+              <p className="mt-0.5 truncate font-semibold text-slate-200">{session.title || session.targetUrl}</p>
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-left text-xs text-indigo-950">
-            <p className="font-semibold">Focus Monitoring Guidelines</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-indigo-900/90">
+          <div className="mt-5 rounded-xl border border-indigo-500/30 bg-indigo-950/40 px-4 py-3 text-left text-xs text-indigo-200">
+            <p className="font-semibold text-indigo-100">Focus Monitoring Guidelines</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-indigo-200/90">
               <li>
                 Switching tabs or minimizing for more than <strong>{session.gracePeriodSeconds}s</strong> notifies your
                 teacher.
@@ -397,10 +397,10 @@ export function StudentSessionPage() {
       {notice ? (
         <div
           role="alert"
-          className="flex shrink-0 items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-950"
+          className="flex shrink-0 items-center justify-between gap-3 border-b border-amber-500/40 bg-amber-950/95 px-4 py-2.5 text-sm font-semibold text-amber-100"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
             <span>{notice.message}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -408,7 +408,7 @@ export function StudentSessionPage() {
               <button
                 type="button"
                 onClick={enterFullscreen}
-                className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
+                className="rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400"
               >
                 Return to Fullscreen
               </button>
@@ -417,7 +417,7 @@ export function StudentSessionPage() {
               type="button"
               onClick={dismissNotice}
               aria-label="Dismiss warning banner"
-              className="rounded-lg p-1 text-amber-800 hover:bg-amber-200/70"
+              className="rounded-lg p-1 text-amber-300 hover:bg-amber-500/20"
             >
               <X className="h-4 w-4" />
             </button>
