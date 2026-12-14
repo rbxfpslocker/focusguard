@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { safeExitFullscreen } from '../hooks/useFocusMonitor';
 import {
   formatCodeInput,
   getSessionApi,
@@ -34,6 +35,11 @@ export function LandingPage() {
 
   const [history, setHistory] = useState<SavedTeacherSession[]>(() => getTeacherHistory());
   const [statusByCode, setStatusByCode] = useState<Record<string, { status: SessionStatus; count: number }>>({});
+
+  // Ensure any leftover fullscreen state from a previously ended session is cleared on the landing page
+  useEffect(() => {
+    safeExitFullscreen();
+  }, []);
 
   // Hydrate live statuses for teacher's local recent sessions
   useEffect(() => {

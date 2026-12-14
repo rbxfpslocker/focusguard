@@ -67,6 +67,12 @@ export function useSessionSocket({
   }, []);
 
   useEffect(() => {
+    setSession(null);
+    setStudents([]);
+    setEvents([]);
+    setError(null);
+    setConnected(false);
+
     if (!enabled || !code) return;
     if (role === 'student' && !studentId) return;
 

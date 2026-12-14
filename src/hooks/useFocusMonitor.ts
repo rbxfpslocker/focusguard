@@ -22,17 +22,49 @@ export interface UseFocusMonitorResult {
   isAway: boolean;
   isFullscreen: boolean;
   hasEnteredFullscreen: boolean;
+  fullscreenError: string | null;
   notice: FocusViolationNotice | null;
   dismissNotice: () => void;
   enterFullscreen: () => Promise<void>;
   exitFullscreen: () => Promise<void>;
 }
 
+type FullscreenDoc = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenEl = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+export function getFullscreenElement(): Element | null {
+  if (typeof document === 'undefined') return null;
+  const doc = document as FullscreenDoc;
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+export async function safeExitFullscreen(): Promise<boolean> {
+  if (typeof document === 'undefined') return true;
+  const doc = document as FullscreenDoc;
+  if (!getFullscreenElement()) return true;
+  try {
+    if (typeof doc.exitFullscreen === 'function') {
+      await doc.exitFullscreen();
+    } else if (typeof doc.webkitExitFullscreen === 'function') {
+      await doc.webkitExitFullscreen();
+    }
+    return !getFullscreenElement();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Reliable, low-false-positive focus monitoring hook:
  * 1. Primary detection via document `visibilitychange`.
  * 2. Iframe-safe `window.blur` detection checking `document.activeElement?.tagName === 'IFRAME'`.
- * 3. `fullscreenchange` detection when `requireFullscreen` is enabled.
+ * 3. `fullscreenchange` + polling/visibility sync when `requireFullscreen` is enabled.
  * 4. Configurable grace period so accidental clicks / brief notifications don't penalize.
  * 5. Heartbeat pings (5s) + `pagehide` sendBeacon for accurate Disconnected detection.
  */
@@ -46,10 +78,9 @@ export function useFocusMonitor({
   sendMessage,
 }: UseFocusMonitorOptions): UseFocusMonitorResult {
   const [isAway, setIsAway] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(
-    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
-  );
+  const [isFullscreen, setIsFullscreen] = useState(() => Boolean(getFullscreenElement()));
   const [hasEnteredFullscreen, setHasEnteredFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState<string | null>(null);
   const [notice, setNotice] = useState<FocusViolationNotice | null>(null);
 
   const awayStartRef = useRef<number | null>(null);
@@ -64,39 +95,114 @@ export function useFocusMonitor({
     setNotice(null);
   }, []);
 
-  const enterFullscreen = useCallback(async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      }
+  const syncFullscreenState = useCallback(() => {
+    const active = Boolean(getFullscreenElement());
+    setIsFullscreen(active);
+    if (active) {
       enteredFullscreenRef.current = true;
       setHasEnteredFullscreen(true);
-      setIsFullscreen(true);
+      setFullscreenError(null);
+    }
+    return active;
+  }, []);
+
+  const enterFullscreen = useCallback(async () => {
+    setFullscreenError(null);
+    try {
+      if (!getFullscreenElement()) {
+        const el = document.documentElement as FullscreenEl;
+        if (typeof el.requestFullscreen === 'function') {
+          await el.requestFullscreen();
+        } else if (typeof el.webkitRequestFullscreen === 'function') {
+          await el.webkitRequestFullscreen();
+        } else {
+          setFullscreenError('This browser does not support automatic fullscreen mode.');
+          return;
+        }
+      }
+      const active = Boolean(getFullscreenElement());
+      setIsFullscreen(active);
+      if (active) {
+        enteredFullscreenRef.current = true;
+        setHasEnteredFullscreen(true);
+      }
     } catch {
-      // Browser may block fullscreen if not triggered by direct user gesture
+      setIsFullscreen(Boolean(getFullscreenElement()));
+      setFullscreenError('Fullscreen was blocked by the browser. Click the button again to enter fullscreen.');
     }
   }, []);
 
   const exitFullscreen = useCallback(async () => {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // ignore
-    }
+    await safeExitFullscreen();
+    setIsFullscreen(Boolean(getFullscreenElement()));
   }, []);
 
-  // Automatically exit fullscreen when session ends
+  // Reset per-session monitor refs when joining a different session or student identity
   useEffect(() => {
-    if (sessionStatus === 'ended') {
-      awayStartRef.current = null;
-      setIsAway(false);
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+    awayStartRef.current = null;
+    setIsAway(false);
+    setNotice(null);
+    setFullscreenError(null);
+    const active = Boolean(getFullscreenElement());
+    setIsFullscreen(active);
+    enteredFullscreenRef.current = active;
+    setHasEnteredFullscreen(active);
+  }, [code, studentId]);
+
+  // Automatically exit fullscreen when session ends — and retry on visibility/focus
+  // in case the tab was in the background when the teacher ended the session.
+  useEffect(() => {
+    if (sessionStatus !== 'ended') return;
+
+    awayStartRef.current = null;
+    setIsAway(false);
+
+    const attemptExit = async () => {
+      const exited = await safeExitFullscreen();
+      setIsFullscreen(Boolean(getFullscreenElement()));
+      return exited;
+    };
+
+    attemptExit();
+
+    const handleWake = () => {
+      if (!document.hidden && getFullscreenElement()) {
+        attemptExit();
       }
-    }
+    };
+
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('focus', handleWake);
+    return () => {
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('focus', handleWake);
+    };
   }, [sessionStatus]);
+
+  // Re-sync fullscreen state whenever session becomes active (e.g. waiting -> active or rejoin)
+  useEffect(() => {
+    if (!isActiveSession || !requireFullscreen) return;
+
+    syncFullscreenState();
+
+    // Defensive sync on focus/visibility/resize and short interval so React state
+    // can never drift from real document.fullscreenElement after a session transition.
+    const handleSync = () => {
+      syncFullscreenState();
+    };
+
+    window.addEventListener('focus', handleSync);
+    window.addEventListener('resize', handleSync);
+    document.addEventListener('visibilitychange', handleSync);
+    const pollId = window.setInterval(handleSync, 500);
+
+    return () => {
+      window.removeEventListener('focus', handleSync);
+      window.removeEventListener('resize', handleSync);
+      document.removeEventListener('visibilitychange', handleSync);
+      clearInterval(pollId);
+    };
+  }, [isActiveSession, requireFullscreen, syncFullscreenState]);
 
   // Core visibilitychange + iframe-safe blur tracking
   useEffect(() => {
@@ -211,12 +317,13 @@ export function useFocusMonitor({
   // Fullscreen detection (when enabled by teacher)
   useEffect(() => {
     const handleFullscreenChange = () => {
-      const nowFullscreen = Boolean(document.fullscreenElement);
+      const nowFullscreen = Boolean(getFullscreenElement());
       setIsFullscreen(nowFullscreen);
 
       if (nowFullscreen) {
         enteredFullscreenRef.current = true;
         setHasEnteredFullscreen(true);
+        setFullscreenError(null);
         return;
       }
 
@@ -237,7 +344,11 @@ export function useFocusMonitor({
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
   }, [isActiveSession, requireFullscreen, studentId]);
 
   // Heartbeat every 5s + pagehide beacon disconnect
@@ -271,6 +382,7 @@ export function useFocusMonitor({
     isAway,
     isFullscreen,
     hasEnteredFullscreen,
+    fullscreenError,
     notice,
     dismissNotice,
     enterFullscreen,

@@ -11,7 +11,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { useFocusMonitor } from '../hooks/useFocusMonitor';
+import { getFullscreenElement, safeExitFullscreen, useFocusMonitor } from '../hooks/useFocusMonitor';
 import { useSessionSocket } from '../hooks/useSessionSocket';
 import {
   formatCodeInput,
@@ -46,8 +46,10 @@ export function StudentSessionPage() {
     let active = true;
     setBootstrapping(true);
     setLoadError(null);
+    setInitialSession(null);
 
     const stored = getStoredStudentIdentity(code);
+    setIdentity(stored);
 
     const init = async () => {
       try {
@@ -112,15 +114,19 @@ export function StudentSessionPage() {
 
   const effectiveStatus = isTimeUp ? 'ended' : session?.status ?? null;
 
-  const { isAway, isFullscreen, notice, dismissNotice, enterFullscreen, exitFullscreen } = useFocusMonitor({
-    code: session?.code ?? code,
-    studentId: identity?.studentId ?? null,
-    sessionStatus: effectiveStatus,
-    gracePeriodSeconds: session?.gracePeriodSeconds ?? 3,
-    requireFullscreen: Boolean(session?.requireFullscreen),
-    connected,
-    sendMessage,
-  });
+  const { isAway, isFullscreen, fullscreenError, notice, dismissNotice, enterFullscreen, exitFullscreen } =
+    useFocusMonitor({
+      code: session?.code ?? code,
+      studentId: identity?.studentId ?? null,
+      sessionStatus: effectiveStatus,
+      gracePeriodSeconds: session?.gracePeriodSeconds ?? 3,
+      requireFullscreen: Boolean(session?.requireFullscreen),
+      connected,
+      sendMessage,
+    });
+
+  const actuallyFullscreen = isFullscreen && Boolean(getFullscreenElement());
+  const needsFullscreenPrompt = Boolean(session?.requireFullscreen && !actuallyFullscreen);
 
   const handleDirectJoin = async (e: FormEvent) => {
     e.preventDefault();
@@ -194,6 +200,9 @@ export function StudentSessionPage() {
           </p>
           <Link
             to="/"
+            onClick={() => {
+              safeExitFullscreen();
+            }}
             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-slate-100"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -370,16 +379,16 @@ export function StudentSessionPage() {
           {/* Fullscreen Button */}
           <button
             type="button"
-            onClick={() => (isFullscreen ? exitFullscreen() : enterFullscreen())}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            onClick={() => (actuallyFullscreen ? exitFullscreen() : enterFullscreen())}
+            aria-label={actuallyFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
           >
-            {isFullscreen ? (
+            {actuallyFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+            <span className="hidden sm:inline">{actuallyFullscreen ? 'Exit' : 'Fullscreen'}</span>
           </button>
         </div>
       </header>
@@ -395,7 +404,7 @@ export function StudentSessionPage() {
             <span>{notice.message}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {notice.kind === 'fullscreen_exit' && !isFullscreen ? (
+            {notice.kind === 'fullscreen_exit' && !actuallyFullscreen ? (
               <button
                 type="button"
                 onClick={enterFullscreen}
@@ -419,17 +428,29 @@ export function StudentSessionPage() {
       {/* Main Content Area: Full-Height Embedded Website */}
       <main className="relative flex-1 bg-white">
         {/* Fullscreen Requirement Prompt Overlay */}
-        {session.requireFullscreen && !isFullscreen ? (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs">
+        {needsFullscreenPrompt ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fullscreen-required-heading"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-xs"
+          >
             <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-center text-white shadow-2xl">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-400 ring-1 ring-indigo-500/40">
                 <Maximize2 className="h-6 w-6" aria-hidden="true" />
               </span>
-              <h2 className="mt-4 text-lg font-extrabold">Fullscreen Mode Required</h2>
+              <h2 id="fullscreen-required-heading" className="mt-4 text-lg font-extrabold">
+                Fullscreen Mode Required
+              </h2>
               <p className="mt-1.5 text-sm text-slate-300">
                 Your teacher enabled fullscreen monitoring for this session. Click below to enter fullscreen and continue
                 your activity.
               </p>
+              {fullscreenError ? (
+                <p role="alert" className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+                  {fullscreenError}
+                </p>
+              ) : null}
               <button
                 type="button"
                 onClick={enterFullscreen}
@@ -445,7 +466,7 @@ export function StudentSessionPage() {
         <iframe
           src={session.targetUrl}
           title={session.title || 'Monitored classroom activity'}
-          className="h-full w-full border-0 bg-white"
+          className={`h-full w-full border-0 bg-white ${needsFullscreenPrompt ? 'pointer-events-none select-none' : ''}`}
           allow="fullscreen"
         />
       </main>
