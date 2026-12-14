@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Tabular numerals for timers, counters, and roster metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible visually-hidden utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Modern post-interaction form validation (:user-invalid / :user-valid) */
+.fg-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.fg-input:is(:user-invalid, .user-invalid-fallback) + .fg-error-msg {
+  display: flex;
+}
+
+.fg-input:user-valid {
+  border-color: #059669;
+}
+
+.fg-error-msg {
+  display: none;
+}
+
+/* Popover fallback guard when native popover isn't supported yet */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Accessible top-layer toast stack (popover="manual") */
+[popover].fg-toast-stack {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(24rem, calc(100vw - 2rem));
+  overflow: visible;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.2s ease, transform 0.2s ease, display 0.2s ease, overlay 0.2s ease;
+  transition-behavior: allow-discrete;
+}
+
+[popover].fg-toast-stack:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  [popover].fg-toast-stack:is(:popover-open, .\:popover-open) {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [popover].fg-toast-stack {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Responsive semantic roster table with container queries + sticky headers */
+.fg-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(640px, 72vh);
+  container-type: inline-size;
+}
+
+.fg-roster-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-status: "Status";
+  --label-tabouts: "Tab-Outs";
+  --label-away: "Time Away";
+  --label-actions: "Activity";
+}
+
+.fg-roster-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.fg-roster-table tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+@container (width < 640px) {
+  .fg-roster-table,
+  .fg-roster-table thead,
+  .fg-roster-table tbody,
+  .fg-roster-table tr,
+  .fg-roster-table th,
+  .fg-roster-table td {
+    display: block;
+  }
+
+  .fg-roster-table thead {
+    display: none;
+  }
+
+  .fg-roster-table tbody tr.fg-student-row {
+    margin-block-end: 0.875rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .fg-roster-table tbody th[scope="row"] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .fg-roster-table tbody td[data-col-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid #f8fafc;
+  }
+
+  .fg-roster-table tbody td[data-col-label="status"]::before {
+    content: var(--label-status);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .fg-roster-table tbody td[data-col-label="tabouts"]::before {
+    content: var(--label-tabouts);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .fg-roster-table tbody td[data-col-label="away"]::before {
+    content: var(--label-away);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .fg-roster-table tbody td[data-col-label="actions"]::before {
+    content: var(--label-actions);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+}
+
+/* Native confirmation dialog backdrop */
+dialog.fg-dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+  backdrop-filter: blur(2px);
+}
